@@ -17,6 +17,14 @@
             android:exported="false" />
 
         <activity
+            android:name=".ActivityCadastroJogadores"
+            android:exported="false" />
+
+        <activity
+            android:name=".ActivityPlacar"
+            android:exported="false" />
+
+        <activity
             android:name=".ActivityInicio"
             android:exported="true">
             <intent-filter>

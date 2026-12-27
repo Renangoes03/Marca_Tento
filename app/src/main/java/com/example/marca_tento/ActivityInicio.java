@@ -29,20 +29,27 @@ public class ActivityInicio extends AppCompatActivity {
         setContentView(R.layout.activity_inicio);
 
         Button btnBaterReis = findViewById(R.id.btnBaterReis);
+
         btnBaterReis.setOnClickListener(v -> {
-            Intent intent = new Intent(ActivityInicio.this, ActivityBaterReis.class);
+            Intent intent = new Intent(
+                    ActivityInicio.this,
+                    ActivityCadastroJogadores.class
+            );
             startActivity(intent);
         });
 
-        // Ativar tela cheia
         esconderBarras();
     }
 
     private void esconderBarras() {
-
         WindowInsetsControllerCompat controller =
-                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                WindowCompat.getInsetsController(
+                        getWindow(),
+                        getWindow().getDecorView()
+                );
+
         controller.hide(WindowInsetsCompat.Type.systemBars());
+
         controller.setSystemBarsBehavior(
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         );
@@ -56,7 +63,4 @@ public class ActivityInicio extends AppCompatActivity {
             esconderBarras();
         }
     }
-    //Corpo do código
-
-    
 }

@@ -1,21 +1,161 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layoutPrincipal"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#002515"
+    android:paddingStart="22dp"
+    android:paddingEnd="22dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="16dp">
 
-    <!-- Imagem de fundo ocupando toda a tela -->
-    <ImageView
-        android:id="@+id/imgFundo"
-        android:layout_width="0dp"
+    <!-- TÍTULO -->
+
+    <TextView
+        android:id="@+id/txtTitulo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="BATER REIS"
+        android:textColor="#FFFFFF"
+        android:textSize="27sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:layout_marginTop="8dp" />
+
+    <!-- SELEÇÃO DE JOGADORES -->
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginTop="32dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="JOGADORES:"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spQuantidadeJogadores"
+            android:layout_width="145dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="12dp"
+            android:spinnerMode="dropdown"
+            android:backgroundTint="#D5B77A" />
+
+    </LinearLayout>
+
+    <!-- ÁREA CENTRAL -->
+
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:contentDescription="Fundo da tela inicial"
-        android:scaleType="fitXY"
-        android:src="@drawable/bg_bater_reis"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <!-- STATUS -->
+
+        <TextView
+            android:id="@+id/txtStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Aguardando jogadores..."
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:gravity="center"
+            android:layout_marginBottom="14dp" />
+
+        <!-- LOGO E CARTA -->
+
+        <FrameLayout
+            android:layout_width="280dp"
+            android:layout_height="112dp"
+            android:background="@drawable/bg_logo_bater_reis"
+            android:layout_gravity="center">
+
+            <TextView
+                android:id="@+id/txtLogo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:text="MARCA TENTO"
+                android:textColor="#D5B77A"
+                android:textSize="25sp"
+                android:textStyle="bold"
+                android:gravity="center" />
+
+            <TextView
+                android:id="@+id/txtCarta"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:text=""
+                android:textColor="#FFFFFF"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                android:gravity="center" />
+
+        </FrameLayout>
+
+        <!-- JOGADOR ATUAL -->
+
+        <TextView
+            android:id="@+id/txtJogador"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Aguardando jogador"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:gravity="center"
+            android:layout_marginTop="12dp" />
+
+    </LinearLayout>
+
+    <!-- EQUIPES -->
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="18dp">
+
+        <TextView
+            android:id="@+id/txtTime1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="TIME 1:"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:padding="4dp" />
+
+        <TextView
+            android:id="@+id/txtTime2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="TIME 2:"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:padding="4dp" />
+
+    </LinearLayout>
+
+    <!-- BOTÃO COMEÇAR -->
+
+    <Button
+        android:id="@+id/btnDistribuir"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:text="COMEÇAR BATER REIS"
+        android:textColor="#160D20"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.10"
+        android:background="@drawable/bg_botao_bater_reis"
+        android:backgroundTint="@null"
+        android:elevation="4dp" />
+
+</LinearLayout>

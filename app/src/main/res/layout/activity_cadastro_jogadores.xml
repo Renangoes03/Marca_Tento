@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#102B22"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="22dp">
+
+        <!-- CABEÇALHO -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="MARCA TENTO"
+            android:textColor="#D5B77A"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.2"
+            android:gravity="center"
+            android:layout_marginTop="20dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Bater Reis"
+            android:textColor="#F4F1E9"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:layout_marginTop="8dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Monte as equipes e prepare a disputa."
+            android:textColor="#B8C7BE"
+            android:textSize="14sp"
+            android:gravity="center"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="30dp"/>
+
+        <!-- CARTÃO: FORMATO DA PARTIDA -->
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="18dp"
+            android:background="@drawable/bg_card_config">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="01  FORMATO DA PARTIDA"
+                android:textColor="#D5B77A"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.05"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Escolha como os jogadores serão divididos."
+                android:textColor="#B8C7BE"
+                android:textSize="13sp"
+                android:layout_marginTop="7dp"
+                android:layout_marginBottom="12dp"/>
+
+            <Spinner
+                android:id="@+id/spinnerEquipe"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:background="@drawable/bg_spinner_config"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:popupBackground="#173C31"/>
+
+        </LinearLayout>
+
+        <!-- CARTÃO: QUANTIDADE -->
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="18dp"
+            android:background="@drawable/bg_card_config"
+            android:layout_marginTop="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="02  PARTICIPANTES"
+                android:textColor="#D5B77A"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.05"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Quantas pessoas vão participar?"
+                android:textColor="#B8C7BE"
+                android:textSize="13sp"
+                android:layout_marginTop="7dp"
+                android:layout_marginBottom="12dp"/>
+
+            <Spinner
+                android:id="@+id/spinnerQuantidade"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:background="@drawable/bg_spinner_config"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:popupBackground="#173C31"/>
+
+        </LinearLayout>
+
+        <!-- CARTÃO: JOGADORES -->
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="18dp"
+            android:background="@drawable/bg_card_config"
+            android:layout_marginTop="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="03  NOMES DOS JOGADORES"
+                android:textColor="#D5B77A"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.05"/>
+
+            <TextView
+                android:id="@+id/txtQuantidade"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Digite os nomes dos participantes"
+                android:textColor="#B8C7BE"
+                android:textSize="13sp"
+                android:layout_marginTop="7dp"
+                android:layout_marginBottom="14dp"/>
+
+            <LinearLayout
+                android:id="@+id/containerJogadores"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"/>
+
+        </LinearLayout>
+
+        <!-- BOTÃO CONTINUAR -->
+
+        <Button
+            android:id="@+id/btnContinuar"
+            android:layout_width="match_parent"
+            android:layout_height="58dp"
+            android:text="CONTINUAR"
+            android:textColor="#102B22"
+            android:textStyle="bold"
+            android:textSize="15sp"
+            android:letterSpacing="0.08"
+            android:background="@drawable/bg_button_config"
+            android:backgroundTint="@null"
+            android:elevation="3dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="28dp"/>
+
+    </LinearLayout>
+
+</ScrollView>
