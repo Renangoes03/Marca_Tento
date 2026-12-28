@@ -25,6 +25,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ActivityContinuar"
+            android:exported="false" />
+
+        <activity
             android:name=".ActivityInicio"
             android:exported="true">
             <intent-filter>

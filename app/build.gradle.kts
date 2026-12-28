@@ -1,5 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
+    // Add the Google services Gradle plugin
+    id("com.google.gms.google-services")
+
 }
 
 android {
@@ -32,10 +35,25 @@ android {
     }
 }
 
+
 dependencies {
+
     implementation(libs.appcompat)
     implementation(libs.material)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+
+    // Firebase BoM
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+
+    // Firebase Authentication (login anônimo)
+    implementation("com.google.firebase:firebase-auth")
+
+    // Firebase Cloud Firestore (banco de dados)
+    implementation("com.google.firebase:firebase-firestore")
+
+    // Firebase Analytics (opcional, mantém o que já existia)
+    implementation("com.google.firebase:firebase-analytics")
 }

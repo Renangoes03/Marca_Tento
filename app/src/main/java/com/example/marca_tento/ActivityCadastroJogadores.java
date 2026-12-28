@@ -1,7 +1,6 @@
 
 package com.example.marca_tento;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
@@ -12,7 +11,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -34,10 +32,40 @@ public class ActivityCadastroJogadores extends AppCompatActivity {
     private int tamanhoEquipe = 2;
     private int quantidadeJogadores = 4;
 
+    // Configurações de Nova Partida.
+    private boolean novaPartida = false;
+    private boolean manterPlacar = false;
+
+    // Pontuação e identificação da partida anterior.
+    private int pontosTime1 = 0;
+    private int pontosTime2 = 0;
+    private String partidaAnteriorId = null;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
         setContentView(R.layout.activity_cadastro_jogadores);
+
+        novaPartida = getIntent().getBooleanExtra(
+                "novaPartida", false
+        );
+
+        manterPlacar = getIntent().getBooleanExtra(
+                "manterPlacar", false
+        );
+
+        pontosTime1 = getIntent().getIntExtra(
+                "pontosTime1", 0
+        );
+
+        pontosTime2 = getIntent().getIntExtra(
+                "pontosTime2", 0
+        );
+
+        partidaAnteriorId = getIntent().getStringExtra(
+                "partidaAnteriorId"
+        );
 
         inicializarComponentes();
         configurarEquipe();
@@ -101,11 +129,11 @@ public class ActivityCadastroJogadores extends AppCompatActivity {
 
         if (tamanhoEquipe == 2) {
             quantidades = new String[]{
-                    "4", "6", "8", "10"
+                    "4", "5", "6", "7", "8", "10"
             };
         } else {
             quantidades = new String[]{
-                    "6", "9"
+                    "6", "7", "8", "9", "10"
             };
         }
 
@@ -122,9 +150,7 @@ public class ActivityCadastroJogadores extends AppCompatActivity {
 
         spinnerQuantidade.setAdapter(adapter);
 
-        quantidadeJogadores = Integer.parseInt(
-                quantidades[0]
-        );
+        quantidadeJogadores = Integer.parseInt(quantidades[0]);
 
         spinnerQuantidade.setOnItemSelectedListener(
                 new android.widget.AdapterView.OnItemSelectedListener() {
@@ -172,7 +198,6 @@ public class ActivityCadastroJogadores extends AppCompatActivity {
             EditText campo = new EditText(this);
 
             campo.setHint("Nome do jogador " + (i + 1));
-
             campo.setSingleLine(true);
 
             campo.setInputType(
@@ -181,7 +206,6 @@ public class ActivityCadastroJogadores extends AppCompatActivity {
             );
 
             campo.setTextSize(16);
-
             campo.setPadding(24, 18, 24, 18);
 
             campo.setBackgroundResource(
@@ -199,7 +223,6 @@ public class ActivityCadastroJogadores extends AppCompatActivity {
             campo.setLayoutParams(params);
 
             containerJogadores.addView(campo);
-
             camposJogadores.add(campo);
         }
     }
@@ -263,6 +286,23 @@ public class ActivityCadastroJogadores extends AppCompatActivity {
                 "quantidadeJogadores",
                 quantidadeJogadores
         );
+
+        // Encaminha as configurações de Nova Partida.
+        if (novaPartida) {
+
+            intent.putExtra("novaPartida", true);
+            intent.putExtra("manterPlacar", manterPlacar);
+
+            intent.putExtra("pontosTime1", pontosTime1);
+            intent.putExtra("pontosTime2", pontosTime2);
+
+            if (partidaAnteriorId != null) {
+                intent.putExtra(
+                        "partidaAnteriorId",
+                        partidaAnteriorId
+                );
+            }
+        }
 
         startActivity(intent);
     }

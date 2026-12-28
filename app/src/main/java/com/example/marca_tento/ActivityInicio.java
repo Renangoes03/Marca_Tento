@@ -13,6 +13,9 @@ import androidx.core.view.WindowInsetsControllerCompat;
 
 public class ActivityInicio extends AppCompatActivity {
 
+    private Button btnBaterReis;
+    private Button btnContinuar;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -28,20 +31,40 @@ public class ActivityInicio extends AppCompatActivity {
         // Carregar layout
         setContentView(R.layout.activity_inicio);
 
-        Button btnBaterReis = findViewById(R.id.btnBaterReis);
+        // Inicializar botões
+        btnBaterReis = findViewById(R.id.btnBaterReis);
+        btnContinuar = findViewById(R.id.btnContinuar);
 
+        configurarBotoes();
+
+        esconderBarras();
+    }
+
+    private void configurarBotoes() {
+
+        // Botão Bater Reis
         btnBaterReis.setOnClickListener(v -> {
             Intent intent = new Intent(
                     ActivityInicio.this,
                     ActivityCadastroJogadores.class
             );
+
             startActivity(intent);
         });
 
-        esconderBarras();
+        // Botão Continuar
+        btnContinuar.setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    ActivityInicio.this,
+                    ActivityContinuar.class
+            );
+
+            startActivity(intent);
+        });
     }
 
     private void esconderBarras() {
+
         WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(
                         getWindow(),
@@ -51,7 +74,8 @@ public class ActivityInicio extends AppCompatActivity {
         controller.hide(WindowInsetsCompat.Type.systemBars());
 
         controller.setSystemBarsBehavior(
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                WindowInsetsControllerCompat
+                        .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         );
     }
 

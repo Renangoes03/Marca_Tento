@@ -30,25 +30,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center"
-        android:layout_marginTop="32dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="JOGADORES:"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <Spinner
-            android:id="@+id/spQuantidadeJogadores"
-            android:layout_width="145dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="12dp"
-            android:spinnerMode="dropdown"
-            android:backgroundTint="#D5B77A" />
-
-    </LinearLayout>
+        android:layout_marginTop="32dp"/>
 
     <!-- ÁREA CENTRAL -->
 

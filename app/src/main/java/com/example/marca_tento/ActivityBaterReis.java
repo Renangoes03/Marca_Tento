@@ -2,6 +2,7 @@
 package com.example.marca_tento;
 
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -27,18 +28,36 @@ public class ActivityBaterReis extends AppCompatActivity {
 
     private Button btnDistribuir;
 
-    private List<String> todosJogadores;
+    private ArrayList<String> todosJogadores;
 
     private int tamanhoEquipe = 2;
 
     private final List<String> time1 = new ArrayList<>();
     private final List<String> time2 = new ArrayList<>();
+
     private final List<String> jogadoresPendentes = new ArrayList<>();
+    private final List<String> reservas = new ArrayList<>();
 
     private Baralho baralho;
 
     private boolean distribuindo = false;
     private boolean finalizado = false;
+
+    // Configurações recebidas de Nova Partida.
+    private boolean novaPartida = false;
+    private boolean manterPlacar = false;
+
+    // Pontuação que será preservada.
+    private int pontosTime1 = 0;
+    private int pontosTime2 = 0;
+
+    // Identificação da partida anterior no Firestore.
+    private String partidaAnteriorId = null;
+
+    // Define qual time receberá o próximo Rei.
+    // 1 = Time 1
+    // 2 = Time 2
+    private int proximoTime = 1;
 
     private final Handler handler =
             new Handler(Looper.getMainLooper());
@@ -65,27 +84,40 @@ public class ActivityBaterReis extends AppCompatActivity {
         txtStatus = findViewById(R.id.txtStatus);
         txtJogador = findViewById(R.id.txtJogador);
         txtCarta = findViewById(R.id.txtCarta);
+
         txtTime1 = findViewById(R.id.txtTime1);
         txtTime2 = findViewById(R.id.txtTime2);
 
         btnDistribuir = findViewById(R.id.btnDistribuir);
 
-        btnDistribuir.setOnClickListener(v -> {
-
-            if (!distribuindo && !sorteioConcluido()) {
-
-                distribuindo = true;
-
-                btnDistribuir.setEnabled(false);
-
-                txtStatus.setText("Distribuindo cartas...");
-
-                handler.post(distribuirRunnable);
-            }
-        });
+        btnDistribuir.setEnabled(false);
+        btnDistribuir.setText("DISTRIBUINDO...");
     }
 
     private void iniciarJogo() {
+
+        // Recebe as configurações de Nova Partida.
+        novaPartida = getIntent().getBooleanExtra(
+                "novaPartida", false
+        );
+
+        manterPlacar = getIntent().getBooleanExtra(
+                "manterPlacar", false
+        );
+
+        // Recebe a pontuação anterior.
+        pontosTime1 = getIntent().getIntExtra(
+                "pontosTime1", 0
+        );
+
+        pontosTime2 = getIntent().getIntExtra(
+                "pontosTime2", 0
+        );
+
+        // Recebe o ID da partida anterior.
+        partidaAnteriorId = getIntent().getStringExtra(
+                "partidaAnteriorId"
+        );
 
         ArrayList<String> nomesParam =
                 getIntent().getStringArrayListExtra("nomesJogadores");
@@ -98,52 +130,76 @@ public class ActivityBaterReis extends AppCompatActivity {
         tamanhoEquipe =
                 getIntent().getIntExtra("tamanhoEquipe", 2);
 
-        ArrayList<String> listaNomes;
-
-        if (nomesParam == null || nomesParam.isEmpty()) {
-
-            // Jogadores padrão caso a Activity seja aberta diretamente
-
-            listaNomes = new ArrayList<>();
-
-            listaNomes.add("Jogador 1");
-            listaNomes.add("Jogador 2");
-            listaNomes.add("Jogador 3");
-            listaNomes.add("Jogador 4");
-
-            if (tamanhoEquipe > 2) {
-                listaNomes.add("Jogador 5");
-                listaNomes.add("Jogador 6");
-            }
-
-        } else {
-
-            listaNomes = new ArrayList<>(nomesParam);
+        if (tamanhoEquipe != 2 && tamanhoEquipe != 3) {
+            tamanhoEquipe = 2;
         }
 
-        todosJogadores = new ArrayList<>(listaNomes);
+        // Jogadores padrão caso a Activity seja aberta diretamente.
+        if (nomesParam == null || nomesParam.isEmpty()) {
 
+            nomesParam = new ArrayList<>();
+
+            nomesParam.add("Jogador 1");
+            nomesParam.add("Jogador 2");
+            nomesParam.add("Jogador 3");
+            nomesParam.add("Jogador 4");
+
+            if (tamanhoEquipe == 3) {
+                nomesParam.add("Jogador 5");
+                nomesParam.add("Jogador 6");
+            }
+        }
+
+        todosJogadores = new ArrayList<>(nomesParam);
+
+        // Limpa os dados anteriores.
+        time1.clear();
+        time2.clear();
         jogadoresPendentes.clear();
+        reservas.clear();
+
         jogadoresPendentes.addAll(todosJogadores);
 
         Collections.shuffle(jogadoresPendentes);
 
-        time1.clear();
-        time2.clear();
+        proximoTime = 1;
+
+        finalizado = false;
+        distribuindo = true;
 
         baralho = new Baralho();
         baralho.embaralhar();
 
         atualizarTimes();
 
-        txtStatus.setText("Toque em COMEÇAR para sortear os Reis");
+        txtStatus.setText("BATER REIS INICIANDO...");
+        txtStatus.setTextColor(Color.WHITE);
 
-        txtJogador.setText("Aguardando início");
+        txtJogador.setText("Preparando o sorteio...");
 
         txtCarta.setText("👑");
 
-        btnDistribuir.setText("COMEÇAR");
-        btnDistribuir.setEnabled(true);
+        btnDistribuir.setText("DISTRIBUINDO...");
+        btnDistribuir.setEnabled(false);
+
+        // Verifica se existem jogadores suficientes.
+        if (todosJogadores.size() < tamanhoEquipe * 2) {
+
+            txtStatus.setText(
+                    "Jogadores insuficientes para formar os times."
+            );
+
+            txtJogador.setText("Adicione mais participantes.");
+
+            distribuindo = false;
+
+            btnDistribuir.setText("JOGADORES INSUFICIENTES");
+
+            return;
+        }
+
+        // Inicia automaticamente o Bater Reis.
+        handler.postDelayed(distribuirRunnable, 1000);
     }
 
     private boolean sorteioConcluido() {
@@ -154,65 +210,56 @@ public class ActivityBaterReis extends AppCompatActivity {
 
     private void distribuirProximaCarta() {
 
-        if (finalizado) {
+        if (finalizado || !distribuindo) {
             return;
         }
 
+        // Se os dois times estiverem completos.
         if (sorteioConcluido()) {
             finalizarJogo();
             return;
         }
 
-        // Se a fila acabar, somente jogadores sem time retornam
-
+        // Se não houver mais jogadores na fila.
         if (jogadoresPendentes.isEmpty()) {
-
-            for (String jogador : todosJogadores) {
-
-                if (!time1.contains(jogador)
-                        && !time2.contains(jogador)
-                        && !jogadoresPendentes.contains(jogador)) {
-
-                    jogadoresPendentes.add(jogador);
-                }
-            }
-
-            Collections.shuffle(jogadoresPendentes);
-        }
-
-        if (jogadoresPendentes.isEmpty()) {
-            txtStatus.setText("Não há jogadores disponíveis.");
+            finalizarJogo();
             return;
         }
 
+        // Se o baralho terminar, embaralha novamente.
         if (baralho.acabou()) {
 
             baralho = new Baralho();
             baralho.embaralhar();
         }
 
+        // Retira o próximo jogador.
         String jogadorAtual = jogadoresPendentes.remove(0);
 
         Carta carta = baralho.retirarCarta();
 
         if (carta == null) {
 
+            jogadoresPendentes.add(0, jogadorAtual);
+
             baralho = new Baralho();
             baralho.embaralhar();
 
-            handler.post(distribuirRunnable);
+            handler.postDelayed(distribuirRunnable, 300);
+
             return;
         }
 
+        // Mostra o jogador atual.
         txtJogador.setText("Jogador: " + jogadorAtual);
 
+        // Mostra a carta.
         txtCarta.setText(
                 carta.getValor() + "\n"
                         + simboloNaipe(carta.getNaipe())
         );
 
-        // Animação da carta
-
+        // Animação da carta.
         txtCarta.setAlpha(0f);
         txtCarta.setScaleX(0.5f);
         txtCarta.setScaleY(0.5f);
@@ -228,31 +275,17 @@ public class ActivityBaterReis extends AppCompatActivity {
 
         if (tirouRei) {
 
-            if (time1.size() < tamanhoEquipe) {
+            adicionarAoTime(jogadorAtual);
 
-                time1.add(jogadorAtual);
-
-                txtStatus.setText(
-                        jogadorAtual + " TIROU REI! (Time 1)"
-                );
-
-            } else if (time2.size() < tamanhoEquipe) {
-
-                time2.add(jogadorAtual);
-
-                txtStatus.setText(
-                        jogadorAtual + " TIROU REI! (Time 2)"
-                );
-            }
-
-            txtStatus.setTextColor(
-                    android.graphics.Color.YELLOW
+            txtStatus.setText(
+                    jogadorAtual + " TIROU REI! 👑"
             );
+
+            txtStatus.setTextColor(Color.YELLOW);
 
         } else {
 
-            // Quem não tirou Rei continua participando
-
+            // Quem não tirou Rei continua participando.
             jogadoresPendentes.add(jogadorAtual);
 
             txtStatus.setText(
@@ -261,13 +294,17 @@ public class ActivityBaterReis extends AppCompatActivity {
                             + ". Próximo!"
             );
 
-            txtStatus.setTextColor(
-                    android.graphics.Color.WHITE
-            );
+            txtStatus.setTextColor(Color.WHITE);
         }
 
         atualizarTimes();
 
+        // Verifica se já podemos completar um time automaticamente.
+        completarTimeAutomaticamente();
+
+        atualizarTimes();
+
+        // Verifica se o sorteio terminou.
         if (sorteioConcluido()) {
 
             handler.postDelayed(
@@ -275,14 +312,123 @@ public class ActivityBaterReis extends AppCompatActivity {
                     1200
             );
 
-        } else {
+            return;
+        }
 
-            long delay = tirouRei ? 1400 : 800;
+        // Continua distribuindo.
+        long delay = tirouRei ? 1400 : 800;
 
-            handler.postDelayed(
-                    distribuirRunnable,
-                    delay
-            );
+        handler.postDelayed(
+                distribuirRunnable,
+                delay
+        );
+    }
+
+    // Alterna entre Time 1 e Time 2.
+    private void adicionarAoTime(String jogador) {
+
+        // Verifica se o próximo time já está completo.
+        if (proximoTime == 1 && time1.size() >= tamanhoEquipe) {
+            proximoTime = 2;
+        }
+
+        if (proximoTime == 2 && time2.size() >= tamanhoEquipe) {
+            proximoTime = 1;
+        }
+
+        // Adiciona no Time 1.
+        if (proximoTime == 1) {
+
+            if (time1.size() < tamanhoEquipe) {
+
+                time1.add(jogador);
+
+                // Próximo Rei vai para o Time 2.
+                proximoTime = 2;
+
+                return;
+            }
+        }
+
+        // Adiciona no Time 2.
+        if (proximoTime == 2) {
+
+            if (time2.size() < tamanhoEquipe) {
+
+                time2.add(jogador);
+
+                // Próximo Rei vai para o Time 1.
+                proximoTime = 1;
+
+                return;
+            }
+        }
+
+        // Caso um dos times esteja cheio,
+        // o jogador entra no time que ainda tem vaga.
+        if (time1.size() < tamanhoEquipe) {
+
+            time1.add(jogador);
+            proximoTime = 2;
+
+        } else if (time2.size() < tamanhoEquipe) {
+
+            time2.add(jogador);
+            proximoTime = 1;
+        }
+    }
+
+    // Completa automaticamente o time que estiver faltando jogadores.
+    private void completarTimeAutomaticamente() {
+
+        if (jogadoresPendentes.isEmpty()) {
+            return;
+        }
+
+        // Time 1 completo: verifica se os restantes
+        // são exatamente a quantidade necessária para o Time 2.
+        if (time1.size() == tamanhoEquipe
+                && time2.size() < tamanhoEquipe) {
+
+            int vagasRestantes = tamanhoEquipe - time2.size();
+
+            if (jogadoresPendentes.size() == vagasRestantes) {
+
+                for (String jogador : jogadoresPendentes) {
+                    time2.add(jogador);
+                }
+
+                jogadoresPendentes.clear();
+
+                txtStatus.setText(
+                        "TIME 2 COMPLETADO AUTOMATICAMENTE!"
+                );
+
+                txtStatus.setTextColor(Color.GREEN);
+            }
+        }
+
+        // Time 2 completo: verifica se os restantes
+        // são exatamente a quantidade necessária para o Time 1.
+        else if (time2.size() == tamanhoEquipe
+                && time1.size() < tamanhoEquipe) {
+
+            int vagasRestantes = tamanhoEquipe - time1.size();
+
+            if (jogadoresPendentes.size() == vagasRestantes) {
+
+                for (String jogador : jogadoresPendentes) {
+                    time1.add(jogador);
+                }
+
+                jogadoresPendentes.clear();
+
+                txtStatus.setText(
+                        "TIME 1 COMPLETADO AUTOMATICAMENTE!"
+                );
+
+                txtStatus.setTextColor(Color.GREEN);
+            }
         }
     }
 
@@ -311,6 +457,7 @@ public class ActivityBaterReis extends AppCompatActivity {
         }
     }
 
+    // Atualiza os nomes dos times na tela.
     private void atualizarTimes() {
 
         txtTime1.setText(
@@ -340,6 +487,7 @@ public class ActivityBaterReis extends AppCompatActivity {
         return sb.toString().trim();
     }
 
+    // Finaliza o sorteio e separa os reservas.
     private void finalizarJogo() {
 
         if (finalizado || !sorteioConcluido()) {
@@ -349,51 +497,115 @@ public class ActivityBaterReis extends AppCompatActivity {
         finalizado = true;
         distribuindo = false;
 
-        handler.removeCallbacksAndMessages(null);
+        handler.removeCallbacks(distribuirRunnable);
+
+        // Os jogadores que não entraram nos times
+        // são identificados como reservas.
+        reservas.clear();
+        reservas.addAll(jogadoresPendentes);
+
+        jogadoresPendentes.clear();
 
         atualizarTimes();
 
-        txtStatus.setText("TIMES FORMADOS!");
+        txtStatus.setTextColor(Color.GREEN);
 
-        txtStatus.setTextColor(
-                android.graphics.Color.GREEN
-        );
+        if (reservas.isEmpty()) {
+
+            txtStatus.setText("TIMES FORMADOS! 👑");
+
+        } else {
+
+            txtStatus.setText(
+                    "TIMES FORMADOS!\n"
+                            + reservas.size()
+                            + " JOGADOR(ES) RESERVA"
+            );
+        }
 
         txtJogador.setText("Sorteio concluído!");
 
         txtCarta.setText("👑");
 
         btnDistribuir.setText("SORTEIO CONCLUÍDO");
-
         btnDistribuir.setEnabled(false);
 
-        // Abrir ActivityPlacar
+        // Abre a ActivityPlacar após mostrar o resultado.
+        handler.postDelayed(() -> abrirPlacar(), 2000);
+    }
+
+    // Envia os times, reservas e configurações para o placar.
+    private void abrirPlacar() {
+
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
 
         Intent intent = new Intent(
                 ActivityBaterReis.this,
                 ActivityPlacar.class
         );
 
-        // Enviar jogadores do Time 1
-
+        // Time 1.
         intent.putStringArrayListExtra(
                 "time1",
                 new ArrayList<>(time1)
         );
 
-        // Enviar jogadores do Time 2
-
+        // Time 2.
         intent.putStringArrayListExtra(
                 "time2",
                 new ArrayList<>(time2)
         );
 
-        // Enviar tamanho das equipes
+        // Jogadores reservas.
+        intent.putStringArrayListExtra(
+                "reservas",
+                new ArrayList<>(reservas)
+        );
 
+        // Quantidade de integrantes por equipe.
         intent.putExtra(
                 "tamanhoEquipe",
                 tamanhoEquipe
         );
+
+        // Quantidade total de jogadores.
+        intent.putExtra(
+                "totalJogadores",
+                todosJogadores.size()
+        );
+
+        // Encaminha as configurações de Nova Partida.
+        intent.putExtra(
+                "novaPartida",
+                novaPartida
+        );
+
+        intent.putExtra(
+                "manterPlacar",
+                manterPlacar
+        );
+
+        // Encaminha a pontuação anterior.
+        intent.putExtra(
+                "pontosTime1",
+                pontosTime1
+        );
+
+        intent.putExtra(
+                "pontosTime2",
+                pontosTime2
+        );
+
+        // Encaminha o ID da partida anterior.
+        if (partidaAnteriorId != null) {
+
+            intent.putExtra(
+                    "partidaAnteriorId",
+                    partidaAnteriorId
+            );
+        }
 
         startActivity(intent);
 
@@ -404,6 +616,10 @@ public class ActivityBaterReis extends AppCompatActivity {
     protected void onDestroy() {
 
         handler.removeCallbacksAndMessages(null);
+
+        if (txtCarta != null) {
+            txtCarta.animate().cancel();
+        }
 
         super.onDestroy();
     }
