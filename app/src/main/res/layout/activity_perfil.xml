@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#080A09"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="22dp">
+
+        <!-- Cabeçalho -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="MEU PERFIL"
+            android:textColor="#D5B77A"
+            android:textSize="25sp"
+            android:textStyle="bold"
+            android:layout_marginTop="20dp"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Gerencie sua conta no Marca Tento"
+            android:textColor="#AAAAAA"
+            android:textSize="14sp"
+            android:layout_marginTop="5dp"/>
+
+        <!-- Cartão do usuário -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="22dp"
+            android:layout_marginTop="28dp"
+            android:background="@drawable/bg_card_jogador">
+
+            <!-- Foto de perfil -->
+            <ImageView
+                android:id="@+id/imgFotoPerfil"
+                android:layout_width="100dp"
+                android:layout_height="100dp"
+                android:src="@drawable/ic_perfil"
+                android:background="@drawable/bg_avatar_jogador"
+                android:padding="20dp"
+                android:scaleType="centerCrop"
+                android:contentDescription="Foto de perfil"
+                android:clickable="true"
+                android:focusable="true"
+                android:tint="#FFFFFF"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="TOQUE PARA ALTERAR A FOTO"
+                android:textColor="#D5B77A"
+                android:textSize="10sp"
+                android:layout_marginTop="8dp"/>
+
+            <!-- Nome do usuário -->
+            <TextView
+                android:id="@+id/txtNomePerfil"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Jogador Marca Tento"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:layout_marginTop="15dp"/>
+
+            <!-- Apelido -->
+            <TextView
+                android:id="@+id/txtApelidoPerfil"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Adicionar apelido"
+                android:textColor="#D5B77A"
+                android:textSize="15sp"
+                android:layout_marginTop="6dp"/>
+
+            <!-- Botão editar apelido -->
+            <Button
+                android:id="@+id/btnEditarApelido"
+                android:layout_width="wrap_content"
+                android:layout_height="45dp"
+                android:text="EDITAR APELIDO"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:backgroundTint="#245E50"
+                android:layout_marginTop="8dp"/>
+
+            <!-- Tipo de conta -->
+            <TextView
+                android:id="@+id/txtTipoConta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Conta de convidado"
+                android:textColor="#AAAAAA"
+                android:textSize="12sp"
+                android:layout_marginTop="10dp"/>
+
+            <!-- UID -->
+            <TextView
+                android:id="@+id/txtUidPerfil"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="ID: Carregando..."
+                android:textColor="#888888"
+                android:textSize="11sp"
+                android:gravity="center"
+                android:layout_marginTop="12dp"/>
+
+        </LinearLayout>
+
+        <!-- Minha conta -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="MINHA CONTA"
+            android:textColor="#D5B77A"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:layout_marginTop="30dp"
+            android:layout_marginBottom="12dp"/>
+
+        <Button
+            android:id="@+id/btnVincularConta"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="VINCULAR MINHA CONTA"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:backgroundTint="#245E50"/>
+
+        <!-- Jogadores -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="JOGADORES"
+            android:textColor="#D5B77A"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:layout_marginTop="25dp"
+            android:layout_marginBottom="12dp"/>
+
+        <Button
+            android:id="@+id/btnMeusJogadores"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="MEUS JOGADORES"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:backgroundTint="#173C31"/>
+
+        <!-- Estatísticas -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ESTATÍSTICAS"
+            android:textColor="#D5B77A"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:layout_marginTop="25dp"
+            android:layout_marginBottom="12dp"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:background="@drawable/bg_card_jogador"
+            android:padding="15dp">
+
+            <!-- Partidas -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="PARTIDAS"
+                    android:textColor="#AAAAAA"
+                    android:textSize="11sp"/>
+
+                <TextView
+                    android:id="@+id/txtTotalPartidasPerfil"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#FFFFFF"
+                    android:textSize="24sp"
+                    android:textStyle="bold"/>
+            </LinearLayout>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="45dp"
+                android:background="#414141"/>
+
+            <!-- Vitórias -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="VITÓRIAS"
+                    android:textColor="#AAAAAA"
+                    android:textSize="11sp"/>
+
+                <TextView
+                    android:id="@+id/txtTotalVitoriasPerfil"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#D5B77A"
+                    android:textSize="24sp"
+                    android:textStyle="bold"/>
+            </LinearLayout>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="45dp"
+                android:background="#414141"/>
+
+            <!-- Derrotas -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="DERROTAS"
+                    android:textColor="#AAAAAA"
+                    android:textSize="11sp"/>
+
+                <TextView
+                    android:id="@+id/txtTotalDerrotasPerfil"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#FFFFFF"
+                    android:textSize="24sp"
+                    android:textStyle="bold"/>
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Outros -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="OUTROS"
+            android:textColor="#D5B77A"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:layout_marginTop="25dp"
+            android:layout_marginBottom="12dp"/>
+
+        <Button
+            android:id="@+id/btnConfiguracoes"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="CONFIGURAÇÕES"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#303632"/>
+
+        <Button
+            android:id="@+id/btnSairPerfil"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="SAIR"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#761B17"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="25dp"/>
+
+    </LinearLayout>
+
+</ScrollView>

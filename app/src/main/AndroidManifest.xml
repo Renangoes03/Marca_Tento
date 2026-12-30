@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -26,6 +27,30 @@
 
         <activity
             android:name=".ActivityContinuar"
+            android:exported="false" />
+
+        <activity
+            android:name=".ActivityJogadores"
+            android:exported="false" />
+
+        <activity
+            android:name=".ActivityPerfil"
+            android:exported="false" />
+
+        <activity
+            android:name=".ActivityCadastrarJogador"
+            android:exported="false" />
+
+        <activity
+            android:name=".ActivityEditarJogador"
+            android:exported="false" />
+
+        <activity
+            android:name=".ActivityHistoricoPartidas"
+            android:exported="false" />
+
+        <activity
+            android:name=".ActivityDetalhesPartida"
             android:exported="false" />
 
         <activity

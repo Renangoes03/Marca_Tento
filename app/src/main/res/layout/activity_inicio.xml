@@ -7,7 +7,7 @@
     android:fitsSystemWindows="false"
     android:background="#000000">
 
-    <!-- Imagem de fundo ocupando toda a tela -->
+    <!-- Imagem de fundo -->
     <ImageView
         android:id="@+id/imgFundo"
         android:layout_width="0dp"
@@ -54,6 +54,22 @@
         android:layout_marginTop="4dp"
         app:layout_constraintTop_toBottomOf="@id/txtBemVindo"
         app:layout_constraintStart_toStartOf="@id/txtBemVindo" />
+
+    <!-- Botão de perfil -->
+    <ImageButton
+        android:id="@+id/btnPerfil"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="24dp"
+        android:layout_marginEnd="20dp"
+        android:background="@drawable/bg_avatar_jogador"
+        android:src="@drawable/ic_perfil"
+        android:scaleType="centerInside"
+        android:padding="10dp"
+        android:contentDescription="Abrir perfil"
+        app:tint="#FFFFFF"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- Botão Bater Reis -->
     <Button

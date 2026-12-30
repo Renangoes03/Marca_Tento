@@ -11,6 +11,9 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.marca_tento.conexao.FirebaseManager;
+import com.example.marca_tento.utils.GeradorID;
+
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.SetOptions;
@@ -48,17 +51,28 @@ public class ActivityPlacar extends AppCompatActivity {
     private int valorDaMao = 1;
     private int valorSolicitado = 0;
     private int timeQuePediu = 0;
-
-    // Pontos aguardando a escolha do time.
     private int pontosPendentes = 0;
 
+    // Dados do pedido que foi corrido.
+    private boolean maoFoiCorrida = false;
+    private int valorPedidoNaMao = 0;
+    private int timeQuePediuNaMao = 0;
+
+    // Time identificado como NÓS.
+    private int timeNos = 1;
+
+    // Jogadores.
     private ArrayList<String> time1 = new ArrayList<>();
     private ArrayList<String> time2 = new ArrayList<>();
     private ArrayList<String> reservas = new ArrayList<>();
 
+    private ArrayList<String> time1Ids = new ArrayList<>();
+    private ArrayList<String> time2Ids = new ArrayList<>();
+    private ArrayList<String> reservasIds = new ArrayList<>();
+
     private int tamanhoEquipe = 2;
 
-    // Configurações de Nova Partida.
+    // Configurações.
     private boolean novaPartida = false;
     private boolean manterPlacar = false;
     private boolean continuarPartida = false;
@@ -90,7 +104,6 @@ public class ActivityPlacar extends AppCompatActivity {
         atualizarPlacar();
         atualizarInterfaceTruco();
 
-        // Inicia a conexão com o Firebase.
         iniciarFirebase();
     }
 
@@ -122,81 +135,148 @@ public class ActivityPlacar extends AppCompatActivity {
         btnCorrer = findViewById(R.id.btnCorrer);
     }
 
-    // Recebe as configurações de Nova Partida ou Continuar.
+    // ==========================================
+    // RECEBER CONFIGURAÇÕES
+    // ==========================================
+
     private void receberConfiguracoes() {
 
         novaPartida = getIntent().getBooleanExtra(
-                "novaPartida",
-                false
+                "novaPartida", false
         );
 
         manterPlacar = getIntent().getBooleanExtra(
-                "manterPlacar",
-                false
+                "manterPlacar", false
         );
 
         continuarPartida = getIntent().getBooleanExtra(
-                "continuarPartida",
-                false
+                "continuarPartida", false
         );
 
         partidaId = getIntent().getStringExtra("partidaId");
-
-        if (partidaId == null) {
-            partidaId = getIntent().getStringExtra("partidaAnteriorId");
-        }
 
         partidaAnteriorId = getIntent().getStringExtra(
                 "partidaAnteriorId"
         );
 
-        // Nova partida sem preservar a pontuação.
-        if (novaPartida && !manterPlacar) {
+        if (continuarPartida) {
+
+            novaPartida = false;
+            manterPlacar = false;
+            partidaAnteriorId = null;
+
+            pontosTime1 = getIntent().getIntExtra("pontosTime1", 0);
+            pontosTime2 = getIntent().getIntExtra("pontosTime2", 0);
+
+            valorDaMao = getIntent().getIntExtra("valorDaMao", 1);
+            valorSolicitado = getIntent().getIntExtra("valorSolicitado", 0);
+            timeQuePediu = getIntent().getIntExtra("timeQuePediu", 0);
+            pontosPendentes = getIntent().getIntExtra("pontosPendentes", 0);
+
+            maoFoiCorrida = getIntent().getBooleanExtra(
+                    "maoFoiCorrida", false
+            );
+
+            valorPedidoNaMao = getIntent().getIntExtra(
+                    "valorPedidoNaMao", 0
+            );
+
+            timeQuePediuNaMao = getIntent().getIntExtra(
+                    "timeQuePediuNaMao", 0
+            );
+
+            timeNos = getIntent().getIntExtra("timeNos", 1);
+
+            validarConfiguracoesTruco();
+
+        } else if (novaPartida && manterPlacar) {
+
+            pontosTime1 = getIntent().getIntExtra("pontosTime1", 0);
+            pontosTime2 = getIntent().getIntExtra("pontosTime2", 0);
+
+            validarPontuacao();
+
+            reiniciarEstadoTruco();
+            timeNos = 1;
+
+        } else {
 
             pontosTime1 = 0;
             pontosTime2 = 0;
 
-        } else if (novaPartida && manterPlacar) {
+            reiniciarEstadoTruco();
+            timeNos = 1;
+        }
 
-            boolean recebeuPontos =
-                    getIntent().hasExtra("pontosTime1")
-                            && getIntent().hasExtra("pontosTime2");
-
-            if (recebeuPontos) {
-
-                pontosTime1 = getIntent().getIntExtra(
-                        "pontosTime1",
-                        0
-                );
-
-                pontosTime2 = getIntent().getIntExtra(
-                        "pontosTime2",
-                        0
-                );
-
-                pontosTime1 = Math.max(
-                        0,
-                        Math.min(pontosTime1, PONTOS_PARA_VENCER)
-                );
-
-                pontosTime2 = Math.max(
-                        0,
-                        Math.min(pontosTime2, PONTOS_PARA_VENCER)
-                );
-
-            } else {
-
-                pontosTime1 = 0;
-                pontosTime2 = 0;
-
-                Toast.makeText(
-                        this,
-                        "A pontuação anterior não foi recebida.",
-                        Toast.LENGTH_LONG
-                ).show();
-            }
+        if (!novaPartida) {
+            partidaAnteriorId = null;
         }
     }
+
+    private void validarConfiguracoesTruco() {
+
+        validarPontuacao();
+
+        if (valorDaMao <= 0) {
+            valorDaMao = 1;
+        }
+
+        if (timeNos != 1 && timeNos != 2) {
+            timeNos = 1;
+        }
+
+        if (valorSolicitado != 0
+                && valorSolicitado != 3
+                && valorSolicitado != 6
+                && valorSolicitado != 9
+                && valorSolicitado != 12) {
+            valorSolicitado = 0;
+        }
+
+        if (timeQuePediu != 1 && timeQuePediu != 2) {
+            timeQuePediu = 0;
+        }
+
+        if (pontosPendentes < 0) {
+            pontosPendentes = 0;
+        }
+
+        if (valorPedidoNaMao != 0
+                && valorPedidoNaMao != 3
+                && valorPedidoNaMao != 6
+                && valorPedidoNaMao != 9
+                && valorPedidoNaMao != 12) {
+            valorPedidoNaMao = 0;
+        }
+
+        if (timeQuePediuNaMao != 1
+                && timeQuePediuNaMao != 2) {
+            timeQuePediuNaMao = 0;
+        }
+
+        if (pontosPendentes == 0) {
+            maoFoiCorrida = false;
+            valorPedidoNaMao = 0;
+            timeQuePediuNaMao = 0;
+        }
+    }
+
+    private void validarPontuacao() {
+
+        pontosTime1 = Math.max(
+                0,
+                Math.min(pontosTime1, PONTOS_PARA_VENCER)
+        );
+
+        pontosTime2 = Math.max(
+                0,
+                Math.min(pontosTime2, PONTOS_PARA_VENCER)
+        );
+    }
+
+    // ==========================================
+    // RECEBER JOGADORES E IDS
+    // ==========================================
 
     private void receberTimes() {
 
@@ -208,6 +288,15 @@ public class ActivityPlacar extends AppCompatActivity {
 
         ArrayList<String> jogadoresReservas =
                 getIntent().getStringArrayListExtra("reservas");
+
+        ArrayList<String> idsTime1 =
+                getIntent().getStringArrayListExtra("time1Ids");
+
+        ArrayList<String> idsTime2 =
+                getIntent().getStringArrayListExtra("time2Ids");
+
+        ArrayList<String> idsReservas =
+                getIntent().getStringArrayListExtra("reservasIds");
 
         if (jogadoresTime1 != null) {
             time1 = jogadoresTime1;
@@ -221,9 +310,24 @@ public class ActivityPlacar extends AppCompatActivity {
             reservas = jogadoresReservas;
         }
 
+        if (idsTime1 != null) {
+            time1Ids = idsTime1;
+        }
+
+        if (idsTime2 != null) {
+            time2Ids = idsTime2;
+        }
+
+        if (idsReservas != null) {
+            reservasIds = idsReservas;
+        }
+
+        ajustarQuantidadeIds(time1Ids, time1.size());
+        ajustarQuantidadeIds(time2Ids, time2.size());
+        ajustarQuantidadeIds(reservasIds, reservas.size());
+
         tamanhoEquipe = getIntent().getIntExtra(
-                "tamanhoEquipe",
-                2
+                "tamanhoEquipe", 2
         );
 
         txtTime1.setText(
@@ -233,6 +337,19 @@ public class ActivityPlacar extends AppCompatActivity {
         txtTime2.setText(
                 !time2.isEmpty() ? time2.get(0) : "TIME 2"
         );
+    }
+
+    private void ajustarQuantidadeIds(
+            ArrayList<String> ids,
+            int quantidadeJogadores) {
+
+        while (ids.size() < quantidadeJogadores) {
+            ids.add("");
+        }
+
+        while (ids.size() > quantidadeJogadores) {
+            ids.remove(ids.size() - 1);
+        }
     }
 
     // ==========================================
@@ -248,6 +365,10 @@ public class ActivityPlacar extends AppCompatActivity {
             @Override
             public void onSuccess(String uid) {
 
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
                 uidUsuario = uid;
                 firebasePronto = true;
 
@@ -256,6 +377,10 @@ public class ActivityPlacar extends AppCompatActivity {
 
             @Override
             public void onError(Exception erro) {
+
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
 
                 Toast.makeText(
                         ActivityPlacar.this,
@@ -269,26 +394,186 @@ public class ActivityPlacar extends AppCompatActivity {
 
     private void iniciarOuRecuperarPartida() {
 
-        // Se veio da opção Continuar, atualiza a partida existente.
-        if (continuarPartida && partidaId != null
-                && !partidaId.trim().isEmpty()) {
+        if (continuarPartida) {
 
-            partidaCriada = true;
+            if (partidaId == null || partidaId.trim().isEmpty()) {
 
-            salvarPartida();
+                Toast.makeText(
+                        this,
+                        "Não foi possível identificar a partida.",
+                        Toast.LENGTH_LONG
+                ).show();
 
-            Toast.makeText(
-                    this,
-                    "Partida recuperada!",
-                    Toast.LENGTH_SHORT
-            ).show();
+                return;
+            }
 
-        } else {
-
-            // Qualquer novo jogo recebe um novo documento.
-            criarNovaPartida();
+            verificarPartidaExistente();
+            return;
         }
+
+        criarNovaPartida();
     }
+
+    private void verificarPartidaExistente() {
+
+        firestore.collection("partidas")
+                .document(partidaId)
+                .get()
+                .addOnSuccessListener(documento -> {
+
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+
+                    if (!documento.exists()) {
+
+                        Toast.makeText(
+                                this,
+                                "A partida não foi encontrada no Firebase.",
+                                Toast.LENGTH_LONG
+                        ).show();
+
+                        return;
+                    }
+
+                    if (time1Ids.isEmpty()) {
+                        time1Ids = recuperarListaIds(
+                                documento, "time1Ids"
+                        );
+                    }
+
+                    if (time2Ids.isEmpty()) {
+                        time2Ids = recuperarListaIds(
+                                documento, "time2Ids"
+                        );
+                    }
+
+                    if (reservasIds.isEmpty()) {
+                        reservasIds = recuperarListaIds(
+                                documento, "reservasIds"
+                        );
+                    }
+
+                    ajustarQuantidadeIds(time1Ids, time1.size());
+                    ajustarQuantidadeIds(time2Ids, time2.size());
+                    ajustarQuantidadeIds(reservasIds, reservas.size());
+
+                    // Recupera o estado salvo do Truco.
+                    pontosTime1 = obterInteiro(
+                            documento, "pontosTime1", pontosTime1
+                    );
+
+                    pontosTime2 = obterInteiro(
+                            documento, "pontosTime2", pontosTime2
+                    );
+
+                    valorDaMao = obterInteiro(
+                            documento, "valorDaMao", valorDaMao
+                    );
+
+                    valorSolicitado = obterInteiro(
+                            documento, "valorSolicitado", valorSolicitado
+                    );
+
+                    timeQuePediu = obterInteiro(
+                            documento, "timeQuePediu", timeQuePediu
+                    );
+
+                    pontosPendentes = obterInteiro(
+                            documento, "pontosPendentes", pontosPendentes
+                    );
+
+                    maoFoiCorrida = obterBooleano(
+                            documento, "maoFoiCorrida", maoFoiCorrida
+                    );
+
+                    valorPedidoNaMao = obterInteiro(
+                            documento, "valorPedidoNaMao", valorPedidoNaMao
+                    );
+
+                    timeQuePediuNaMao = obterInteiro(
+                            documento, "timeQuePediuNaMao", timeQuePediuNaMao
+                    );
+
+                    timeNos = obterInteiro(
+                            documento, "timeNos", timeNos
+                    );
+
+                    validarConfiguracoesTruco();
+
+                    partidaCriada = true;
+
+                    atualizarPlacar();
+                    atualizarInterfaceTruco();
+                    configurarRadioLado();
+
+                    Toast.makeText(
+                            this,
+                            "Partida recuperada!",
+                            Toast.LENGTH_SHORT
+                    ).show();
+
+                    salvarPartida();
+                })
+                .addOnFailureListener(erro -> {
+
+                    Toast.makeText(
+                            this,
+                            "Erro ao recuperar partida: "
+                                    + erro.getMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
+    }
+
+    private int obterInteiro(
+            DocumentSnapshot documento,
+            String campo,
+            int valorPadrao) {
+
+        Long valor = documento.getLong(campo);
+
+        return valor != null ? valor.intValue() : valorPadrao;
+    }
+
+    private boolean obterBooleano(
+            DocumentSnapshot documento,
+            String campo,
+            boolean valorPadrao) {
+
+        Boolean valor = documento.getBoolean(campo);
+
+        return valor != null ? valor : valorPadrao;
+    }
+
+    private ArrayList<String> recuperarListaIds(
+            DocumentSnapshot documento,
+            String campo) {
+
+        ArrayList<String> lista = new ArrayList<>();
+
+        Object valor = documento.get(campo);
+
+        if (valor instanceof ArrayList<?>) {
+
+            ArrayList<?> dados = (ArrayList<?>) valor;
+
+            for (Object item : dados) {
+
+                if (item instanceof String) {
+                    lista.add((String) item);
+                } else {
+                    lista.add("");
+                }
+            }
+        }
+
+        return lista;
+    }
+
+    // ==========================================
+    // CRIAR NOVA PARTIDA
+    // ==========================================
 
     private void criarNovaPartida() {
 
@@ -296,14 +581,28 @@ public class ActivityPlacar extends AppCompatActivity {
             return;
         }
 
+        if (partidaCriada) {
+            return;
+        }
+
+        String novoId = GeradorID.gerarPartidaId();
+
+        partidaId = novoId;
+
         Map<String, Object> dados = montarDadosPartida(true);
 
+        dados.put("partidaId", novoId);
+
         firestore.collection("partidas")
-                .add(dados)
-                .addOnSuccessListener(documentReference -> {
+                .document(novoId)
+                .set(dados)
+                .addOnSuccessListener(unused -> {
 
-                    partidaId = documentReference.getId();
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
 
+                    partidaId = novoId;
                     partidaCriada = true;
 
                     Toast.makeText(
@@ -312,18 +611,22 @@ public class ActivityPlacar extends AppCompatActivity {
                             Toast.LENGTH_SHORT
                     ).show();
 
-                    // Só encerra a partida anterior depois que
-                    // a criação da nova partida for confirmada.
-                    encerrarPartidaAnterior();
+                    if (novaPartida) {
+                        encerrarPartidaAnterior();
+                    }
 
-                    // Salva alguma alteração feita enquanto
-                    // o primeiro documento estava sendo criado.
                     if (salvamentoPendente) {
                         salvamentoPendente = false;
                         salvarPartida();
                     }
                 })
                 .addOnFailureListener(erro -> {
+
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+
+                    partidaId = null;
 
                     Toast.makeText(
                             ActivityPlacar.this,
@@ -334,15 +637,23 @@ public class ActivityPlacar extends AppCompatActivity {
                 });
     }
 
+    // ==========================================
+    // ENCERRAR PARTIDA ANTERIOR
+    // ==========================================
+
     private void encerrarPartidaAnterior() {
+
+        if (!novaPartida) {
+            return;
+        }
 
         if (partidaAnteriorId == null
                 || partidaAnteriorId.trim().isEmpty()) {
             return;
         }
 
-        // Evita encerrar o próprio documento atual.
-        if (partidaAnteriorId.equals(partidaId)) {
+        if (partidaId == null
+                || partidaAnteriorId.equals(partidaId)) {
             return;
         }
 
@@ -356,15 +667,17 @@ public class ActivityPlacar extends AppCompatActivity {
 
                     Toast.makeText(
                             ActivityPlacar.this,
-                            "A nova partida foi criada, mas não foi "
-                                    + "possível encerrar a anterior: "
+                            "Não foi possível encerrar a partida anterior: "
                                     + erro.getMessage(),
                             Toast.LENGTH_LONG
                     ).show();
                 });
     }
 
-    // Monta os dados que serão armazenados.
+    // ==========================================
+    // MONTAR DADOS DA PARTIDA
+    // ==========================================
+
     private Map<String, Object> montarDadosPartida(
             boolean incluirCriadoEm) {
 
@@ -376,13 +689,18 @@ public class ActivityPlacar extends AppCompatActivity {
         todosParticipantes.addAll(time2);
         todosParticipantes.addAll(reservas);
 
+        dados.put("partidaId", partidaId);
+
         dados.put("time1", new ArrayList<>(time1));
         dados.put("time2", new ArrayList<>(time2));
         dados.put("reservas", new ArrayList<>(reservas));
 
         dados.put("participantes", todosParticipantes);
 
-        // UID do usuário que criou/está controlando a partida.
+        dados.put("time1Ids", new ArrayList<>(time1Ids));
+        dados.put("time2Ids", new ArrayList<>(time2Ids));
+        dados.put("reservasIds", new ArrayList<>(reservasIds));
+
         ArrayList<String> participantesUids = new ArrayList<>();
         participantesUids.add(uidUsuario);
 
@@ -394,13 +712,15 @@ public class ActivityPlacar extends AppCompatActivity {
         dados.put("pontosTime1", pontosTime1);
         dados.put("pontosTime2", pontosTime2);
 
-        // Estado do truco.
         dados.put("valorDaMao", valorDaMao);
         dados.put("valorSolicitado", valorSolicitado);
         dados.put("timeQuePediu", timeQuePediu);
         dados.put("pontosPendentes", pontosPendentes);
 
-        // Guarda qual equipe está identificada como NÓS.
+        dados.put("maoFoiCorrida", maoFoiCorrida);
+        dados.put("valorPedidoNaMao", valorPedidoNaMao);
+        dados.put("timeQuePediuNaMao", timeQuePediuNaMao);
+
         dados.put("timeNos", obterTimeNos());
 
         dados.put("status", "EM_ANDAMENTO");
@@ -420,7 +740,10 @@ public class ActivityPlacar extends AppCompatActivity {
         return dados;
     }
 
-    // Salva as alterações da partida atual.
+    // ==========================================
+    // SALVAR PARTIDA
+    // ==========================================
+
     private void salvarPartida() {
 
         if (!firebasePronto || uidUsuario == null) {
@@ -428,7 +751,10 @@ public class ActivityPlacar extends AppCompatActivity {
             return;
         }
 
-        if (!partidaCriada || partidaId == null) {
+        if (!partidaCriada
+                || partidaId == null
+                || partidaId.trim().isEmpty()) {
+
             salvamentoPendente = true;
             return;
         }
@@ -474,36 +800,56 @@ public class ActivityPlacar extends AppCompatActivity {
                 correr());
     }
 
+    // ==========================================
+    // NÓS E ELES
+    // ==========================================
+
     private void configurarLados() {
 
-        grupoLado.check(R.id.rbTime1Nos);
+        configurarRadioLado();
 
         grupoLado.setOnCheckedChangeListener((group, checkedId) -> {
 
-            if (checkedId == R.id.rbTime1Nos) {
-
-                txtLadoTime1.setText("NÓS");
-                txtLadoTime2.setText("ELES");
-
-            } else if (checkedId == R.id.rbTime2Nos) {
-
-                txtLadoTime1.setText("ELES");
-                txtLadoTime2.setText("NÓS");
-            }
-
+            atualizarLados();
             salvarPartida();
         });
-
-        txtLadoTime1.setText("NÓS");
-        txtLadoTime2.setText("ELES");
     }
 
-    // Identificar qual equipe é NÓS.
-    private int obterTimeNos() {
+    private void configurarRadioLado() {
+
+        if (timeNos == 2) {
+            grupoLado.check(R.id.rbTime2Nos);
+        } else {
+            grupoLado.check(R.id.rbTime1Nos);
+        }
+
+        atualizarLados();
+    }
+
+    private void atualizarLados() {
 
         if (grupoLado.getCheckedRadioButtonId()
                 == R.id.rbTime1Nos) {
 
+            txtLadoTime1.setText("NÓS");
+            txtLadoTime2.setText("ELES");
+
+            timeNos = 1;
+
+        } else if (grupoLado.getCheckedRadioButtonId()
+                == R.id.rbTime2Nos) {
+
+            txtLadoTime1.setText("ELES");
+            txtLadoTime2.setText("NÓS");
+
+            timeNos = 2;
+        }
+    }
+
+    private int obterTimeNos() {
+
+        if (grupoLado.getCheckedRadioButtonId()
+                == R.id.rbTime1Nos) {
             return 1;
         }
 
@@ -514,7 +860,6 @@ public class ActivityPlacar extends AppCompatActivity {
     // TRUCO
     // ==========================================
 
-    // Pedir Truco, Seis, Nove ou Doze.
     private void pedirTruco() {
 
         if (pontosPendentes > 0) {
@@ -525,6 +870,11 @@ public class ActivityPlacar extends AppCompatActivity {
                     Toast.LENGTH_SHORT
             ).show();
 
+            return;
+        }
+
+        if (pontosTime1 >= PONTOS_PARA_VENCER
+                || pontosTime2 >= PONTOS_PARA_VENCER) {
             return;
         }
 
@@ -563,20 +913,16 @@ public class ActivityPlacar extends AppCompatActivity {
         salvarPartida();
     }
 
-    // Atualizar texto do pedido.
     private void atualizarStatusPedido() {
 
         String nomePedido;
 
         if (valorSolicitado == 3) {
             nomePedido = "TRUCO";
-
         } else if (valorSolicitado == 6) {
             nomePedido = "SEIS";
-
         } else if (valorSolicitado == 9) {
             nomePedido = "NOVE";
-
         } else {
             nomePedido = "DOZE";
         }
@@ -587,7 +933,10 @@ public class ActivityPlacar extends AppCompatActivity {
         );
     }
 
-    // Correr: armazenar os pontos sem atribuir a um time.
+    // ==========================================
+    // CORRER
+    // ==========================================
+
     private void correr() {
 
         if (valorSolicitado == 0) {
@@ -601,28 +950,44 @@ public class ActivityPlacar extends AppCompatActivity {
             return;
         }
 
+        int pontosDaCorrida;
+
         switch (valorSolicitado) {
 
             case 3:
-                pontosPendentes = 1;
+                pontosDaCorrida = 1;
                 break;
 
             case 6:
-                pontosPendentes = 3;
+                pontosDaCorrida = 3;
                 break;
 
             case 9:
-                pontosPendentes = 6;
+                pontosDaCorrida = 6;
                 break;
 
             case 12:
-                pontosPendentes = 9;
+                pontosDaCorrida = 9;
                 break;
 
             default:
+                Toast.makeText(
+                        this,
+                        "Valor de Truco inválido.",
+                        Toast.LENGTH_SHORT
+                ).show();
                 return;
         }
 
+        // Guarda os dados para identificar a mão no histórico
+        // e permitir recuperar a partida com pontos pendentes.
+        maoFoiCorrida = true;
+        valorPedidoNaMao = valorSolicitado;
+        timeQuePediuNaMao = timeQuePediu;
+
+        pontosPendentes = pontosDaCorrida;
+
+        // Reinicia o pedido, mas NÃO apaga os pontos pendentes.
         reiniciarMao();
 
         atualizarPlacar();
@@ -643,71 +1008,146 @@ public class ActivityPlacar extends AppCompatActivity {
         salvarPartida();
     }
 
-    // Adicionar pontos ao time escolhido.
+    // ==========================================
+    // ADICIONAR PONTOS DA MÃO
+    // ==========================================
+
     private void adicionarPontosDaMao(int time) {
+
+        if (time != 1 && time != 2) {
+            return;
+        }
+
+        if (pontosTime1 >= PONTOS_PARA_VENCER
+                || pontosTime2 >= PONTOS_PARA_VENCER) {
+
+            Toast.makeText(
+                    this,
+                    "A partida já chegou aos 12 pontos.",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
 
         int pontosGanhos;
 
         if (pontosPendentes > 0) {
 
-            // Utiliza os pontos armazenados pela corrida.
+            // Pontos de uma mão corrida.
             pontosGanhos = pontosPendentes;
-
-            // Limpa os pontos pendentes.
-            pontosPendentes = 0;
 
         } else {
 
-            // Pontuação normal da mão.
+            // Pontos de uma mão normal.
             pontosGanhos = valorSolicitado > 0
                     ? valorSolicitado
                     : 1;
         }
 
+        // O botão pressionado define quem recebe os pontos.
+        // Não importa qual time pediu o Truco.
         adicionarPontuacao(time, pontosGanhos);
+
+        // Limpa os pontos pendentes somente depois da escolha.
+        pontosPendentes = 0;
+
+        maoFoiCorrida = false;
+        valorPedidoNaMao = 0;
+        timeQuePediuNaMao = 0;
 
         reiniciarMao();
 
         atualizarPlacar();
         atualizarInterfaceTruco();
 
+        verificarVencedor();
+
         salvarPartida();
     }
 
-    // Controle dos 12 pontos.
+    // ==========================================
+    // ADICIONAR PONTUAÇÃO
+    // ==========================================
+
     private void adicionarPontuacao(int time, int pontosGanhos) {
+
+        if (pontosGanhos <= 0) {
+            return;
+        }
 
         if (time == 1) {
 
-            if (pontosTime1 >= PONTOS_PARA_VENCER) {
+            pontosTime1 = Math.min(
+                    pontosTime1 + pontosGanhos,
+                    PONTOS_PARA_VENCER
+            );
 
-                pontosTime1 = 0;
+        } else if (time == 2) {
 
-            } else {
-
-                pontosTime1 = Math.min(
-                        pontosTime1 + pontosGanhos,
-                        PONTOS_PARA_VENCER
-                );
-            }
-
-        } else {
-
-            if (pontosTime2 >= PONTOS_PARA_VENCER) {
-
-                pontosTime2 = 0;
-
-            } else {
-
-                pontosTime2 = Math.min(
-                        pontosTime2 + pontosGanhos,
-                        PONTOS_PARA_VENCER
-                );
-            }
+            pontosTime2 = Math.min(
+                    pontosTime2 + pontosGanhos,
+                    PONTOS_PARA_VENCER
+            );
         }
     }
 
-    // Reiniciar valor da mão.
+    // ==========================================
+    // VERIFICAR VENCEDOR
+    // ==========================================
+
+    private void verificarVencedor() {
+
+        if (pontosTime1 >= PONTOS_PARA_VENCER) {
+
+            pontosTime1 = PONTOS_PARA_VENCER;
+
+            txtStatusPartida.setText("TIME 1 VENCEU A PARTIDA!");
+
+            bloquearControles();
+
+            Toast.makeText(
+                    this,
+                    "TIME 1 VENCEU!",
+                    Toast.LENGTH_LONG
+            ).show();
+
+            salvarPartida();
+
+        } else if (pontosTime2 >= PONTOS_PARA_VENCER) {
+
+            pontosTime2 = PONTOS_PARA_VENCER;
+
+            txtStatusPartida.setText("TIME 2 VENCEU A PARTIDA!");
+
+            bloquearControles();
+
+            Toast.makeText(
+                    this,
+                    "TIME 2 VENCEU!",
+                    Toast.LENGTH_LONG
+            ).show();
+
+            salvarPartida();
+        }
+    }
+
+    private void bloquearControles() {
+
+        btnMaisTime1.setEnabled(false);
+        btnMaisTime2.setEnabled(false);
+
+        btnMenosTime1.setEnabled(false);
+        btnMenosTime2.setEnabled(false);
+
+        btnTruco.setEnabled(false);
+        btnCorrer.setEnabled(false);
+    }
+
+    // ==========================================
+    // REINICIAR MÃO
+    // ==========================================
+
     private void reiniciarMao() {
 
         valorDaMao = 1;
@@ -717,7 +1157,22 @@ public class ActivityPlacar extends AppCompatActivity {
         btnCorrer.setVisibility(View.GONE);
     }
 
-    // Diminuir pontos.
+    private void reiniciarEstadoTruco() {
+
+        valorDaMao = 1;
+        valorSolicitado = 0;
+        timeQuePediu = 0;
+        pontosPendentes = 0;
+
+        maoFoiCorrida = false;
+        valorPedidoNaMao = 0;
+        timeQuePediuNaMao = 0;
+    }
+
+    // ==========================================
+    // DIMINUIR PONTOS
+    // ==========================================
+
     private void diminuirPonto(int time) {
 
         if (time == 1 && pontosTime1 > 0) {
@@ -730,11 +1185,15 @@ public class ActivityPlacar extends AppCompatActivity {
         }
 
         atualizarPlacar();
+        atualizarInterfaceTruco();
 
         salvarPartida();
     }
 
-    // Atualizar placar.
+    // ==========================================
+    // ATUALIZAÇÃO DO PLACAR
+    // ==========================================
+
     private void atualizarPlacar() {
 
         txtPontosTime1.setText(
@@ -756,6 +1215,14 @@ public class ActivityPlacar extends AppCompatActivity {
 
             atualizarStatusPedido();
 
+        } else if (pontosTime1 >= PONTOS_PARA_VENCER) {
+
+            txtStatusPartida.setText("TIME 1 VENCEU A PARTIDA!");
+
+        } else if (pontosTime2 >= PONTOS_PARA_VENCER) {
+
+            txtStatusPartida.setText("TIME 2 VENCEU A PARTIDA!");
+
         } else {
 
             txtStatusPartida.setText(
@@ -764,7 +1231,10 @@ public class ActivityPlacar extends AppCompatActivity {
         }
     }
 
-    // Atualizar interface do Truco e Correr.
+    // ==========================================
+    // ATUALIZAR INTERFACE DO TRUCO
+    // ==========================================
+
     private void atualizarInterfaceTruco() {
 
         if (valorSolicitado == 3) {
@@ -800,18 +1270,30 @@ public class ActivityPlacar extends AppCompatActivity {
                 String.valueOf(valorExibido)
         );
 
-        // Correr aparece somente durante um pedido.
         btnCorrer.setVisibility(
                 valorSolicitado > 0
                         ? View.VISIBLE
                         : View.GONE
         );
 
-        // Não permite outro pedido enquanto houver pontos pendentes.
+        boolean partidaFinalizada =
+                pontosTime1 >= PONTOS_PARA_VENCER
+                        || pontosTime2 >= PONTOS_PARA_VENCER;
+
         btnTruco.setEnabled(
-                valorSolicitado < 12 && pontosPendentes == 0
+                valorSolicitado < 12
+                        && pontosPendentes == 0
+                        && !partidaFinalizada
         );
 
-        btnCorrer.setEnabled(valorSolicitado > 0);
+        btnCorrer.setEnabled(
+                valorSolicitado > 0
+                        && !partidaFinalizada
+        );
+
+        btnMaisTime1.setEnabled(!partidaFinalizada);
+        btnMaisTime2.setEnabled(!partidaFinalizada);
+        btnMenosTime1.setEnabled(!partidaFinalizada);
+        btnMenosTime2.setEnabled(!partidaFinalizada);
     }
 }

@@ -32,11 +32,26 @@ public class ActivityBaterReis extends AppCompatActivity {
 
     private int tamanhoEquipe = 2;
 
-    private final List<String> time1 = new ArrayList<>();
-    private final List<String> time2 = new ArrayList<>();
+    // Participantes com nome e ID associados.
+    private static class Participante {
 
-    private final List<String> jogadoresPendentes = new ArrayList<>();
-    private final List<String> reservas = new ArrayList<>();
+        String nome;
+        String jogadorId;
+
+        Participante(String nome, String jogadorId) {
+            this.nome = nome;
+            this.jogadorId = jogadorId;
+        }
+    }
+
+    private final List<Participante> time1 = new ArrayList<>();
+    private final List<Participante> time2 = new ArrayList<>();
+
+    private final List<Participante> jogadoresPendentes =
+            new ArrayList<>();
+
+    private final List<Participante> reservas =
+            new ArrayList<>();
 
     private Baralho baralho;
 
@@ -119,16 +134,38 @@ public class ActivityBaterReis extends AppCompatActivity {
                 "partidaAnteriorId"
         );
 
-        ArrayList<String> nomesParam =
-                getIntent().getStringArrayListExtra("nomesJogadores");
+        // Bater Reis iniciado pela tela inicial
+        // sempre começa uma partida completamente nova.
+        if (!novaPartida) {
 
-        if (nomesParam == null || nomesParam.isEmpty()) {
-            nomesParam =
-                    getIntent().getStringArrayListExtra("jogadores");
+            manterPlacar = false;
+            pontosTime1 = 0;
+            pontosTime2 = 0;
+            partidaAnteriorId = null;
         }
 
-        tamanhoEquipe =
-                getIntent().getIntExtra("tamanhoEquipe", 2);
+        ArrayList<String> nomesParam =
+                getIntent().getStringArrayListExtra(
+                        "nomesJogadores"
+                );
+
+        if (nomesParam == null || nomesParam.isEmpty()) {
+
+            nomesParam =
+                    getIntent().getStringArrayListExtra(
+                            "jogadores"
+                    );
+        }
+
+        // Recebe os IDs enviados pela ActivityCadastroJogadores.
+        ArrayList<String> idsParam =
+                getIntent().getStringArrayListExtra(
+                        "idsJogadores"
+                );
+
+        tamanhoEquipe = getIntent().getIntExtra(
+                "tamanhoEquipe", 2
+        );
 
         if (tamanhoEquipe != 2 && tamanhoEquipe != 3) {
             tamanhoEquipe = 2;
@@ -145,9 +182,28 @@ public class ActivityBaterReis extends AppCompatActivity {
             nomesParam.add("Jogador 4");
 
             if (tamanhoEquipe == 3) {
+
                 nomesParam.add("Jogador 5");
                 nomesParam.add("Jogador 6");
             }
+
+            // Jogadores padrão não possuem ID cadastrado.
+            idsParam = new ArrayList<>();
+        }
+
+        // Garante que a lista de IDs tenha o mesmo tamanho
+        // da lista de nomes.
+        if (idsParam == null) {
+            idsParam = new ArrayList<>();
+        }
+
+        while (idsParam.size() < nomesParam.size()) {
+            idsParam.add("");
+        }
+
+        // Remove possíveis IDs excedentes.
+        while (idsParam.size() > nomesParam.size()) {
+            idsParam.remove(idsParam.size() - 1);
         }
 
         todosJogadores = new ArrayList<>(nomesParam);
@@ -158,8 +214,27 @@ public class ActivityBaterReis extends AppCompatActivity {
         jogadoresPendentes.clear();
         reservas.clear();
 
-        jogadoresPendentes.addAll(todosJogadores);
+        // Cria os participantes mantendo nome e ID juntos.
+        for (int i = 0; i < nomesParam.size(); i++) {
 
+            String nome = nomesParam.get(i);
+            String jogadorId = idsParam.get(i);
+
+            if (nome == null) {
+                nome = "";
+            }
+
+            if (jogadorId == null) {
+                jogadorId = "";
+            }
+
+            Participante participante =
+                    new Participante(nome, jogadorId);
+
+            jogadoresPendentes.add(participante);
+        }
+
+        // Embaralha os participantes sem separar os IDs.
         Collections.shuffle(jogadoresPendentes);
 
         proximoTime = 1;
@@ -233,8 +308,9 @@ public class ActivityBaterReis extends AppCompatActivity {
             baralho.embaralhar();
         }
 
-        // Retira o próximo jogador.
-        String jogadorAtual = jogadoresPendentes.remove(0);
+        // Retira o próximo participante.
+        Participante jogadorAtual =
+                jogadoresPendentes.remove(0);
 
         Carta carta = baralho.retirarCarta();
 
@@ -251,7 +327,9 @@ public class ActivityBaterReis extends AppCompatActivity {
         }
 
         // Mostra o jogador atual.
-        txtJogador.setText("Jogador: " + jogadorAtual);
+        txtJogador.setText(
+                "Jogador: " + jogadorAtual.nome
+        );
 
         // Mostra a carta.
         txtCarta.setText(
@@ -278,7 +356,7 @@ public class ActivityBaterReis extends AppCompatActivity {
             adicionarAoTime(jogadorAtual);
 
             txtStatus.setText(
-                    jogadorAtual + " TIROU REI! 👑"
+                    jogadorAtual.nome + " TIROU REI! 👑"
             );
 
             txtStatus.setTextColor(Color.YELLOW);
@@ -289,7 +367,7 @@ public class ActivityBaterReis extends AppCompatActivity {
             jogadoresPendentes.add(jogadorAtual);
 
             txtStatus.setText(
-                    jogadorAtual + " tirou "
+                    jogadorAtual.nome + " tirou "
                             + carta.getValor()
                             + ". Próximo!"
             );
@@ -325,7 +403,7 @@ public class ActivityBaterReis extends AppCompatActivity {
     }
 
     // Alterna entre Time 1 e Time 2.
-    private void adicionarAoTime(String jogador) {
+    private void adicionarAoTime(Participante jogador) {
 
         // Verifica se o próximo time já está completo.
         if (proximoTime == 1 && time1.size() >= tamanhoEquipe) {
@@ -390,13 +468,12 @@ public class ActivityBaterReis extends AppCompatActivity {
         if (time1.size() == tamanhoEquipe
                 && time2.size() < tamanhoEquipe) {
 
-            int vagasRestantes = tamanhoEquipe - time2.size();
+            int vagasRestantes =
+                    tamanhoEquipe - time2.size();
 
             if (jogadoresPendentes.size() == vagasRestantes) {
 
-                for (String jogador : jogadoresPendentes) {
-                    time2.add(jogador);
-                }
+                time2.addAll(jogadoresPendentes);
 
                 jogadoresPendentes.clear();
 
@@ -413,13 +490,12 @@ public class ActivityBaterReis extends AppCompatActivity {
         else if (time2.size() == tamanhoEquipe
                 && time1.size() < tamanhoEquipe) {
 
-            int vagasRestantes = tamanhoEquipe - time1.size();
+            int vagasRestantes =
+                    tamanhoEquipe - time1.size();
 
             if (jogadoresPendentes.size() == vagasRestantes) {
 
-                for (String jogador : jogadoresPendentes) {
-                    time1.add(jogador);
-                }
+                time1.addAll(jogadoresPendentes);
 
                 jogadoresPendentes.clear();
 
@@ -469,7 +545,8 @@ public class ActivityBaterReis extends AppCompatActivity {
         );
     }
 
-    private String jogadoresFormatados(List<String> lista) {
+    private String jogadoresFormatados(
+            List<Participante> lista) {
 
         if (lista.isEmpty()) {
             return "Aguardando...";
@@ -477,14 +554,40 @@ public class ActivityBaterReis extends AppCompatActivity {
 
         StringBuilder sb = new StringBuilder();
 
-        for (String jogador : lista) {
+        for (Participante jogador : lista) {
 
             sb.append("• ")
-                    .append(jogador)
+                    .append(jogador.nome)
                     .append("\n");
         }
 
         return sb.toString().trim();
+    }
+
+    // Extrai somente os nomes de uma lista de participantes.
+    private ArrayList<String> extrairNomes(
+            List<Participante> participantes) {
+
+        ArrayList<String> nomes = new ArrayList<>();
+
+        for (Participante participante : participantes) {
+            nomes.add(participante.nome);
+        }
+
+        return nomes;
+    }
+
+    // Extrai os IDs mantendo a mesma ordem dos nomes.
+    private ArrayList<String> extrairIds(
+            List<Participante> participantes) {
+
+        ArrayList<String> ids = new ArrayList<>();
+
+        for (Participante participante : participantes) {
+            ids.add(participante.jogadorId);
+        }
+
+        return ids;
     }
 
     // Finaliza o sorteio e separa os reservas.
@@ -534,7 +637,7 @@ public class ActivityBaterReis extends AppCompatActivity {
         handler.postDelayed(() -> abrirPlacar(), 2000);
     }
 
-    // Envia os times, reservas e configurações para o placar.
+    // Envia os times, IDs, reservas e configurações para o placar.
     private void abrirPlacar() {
 
         if (isFinishing() || isDestroyed()) {
@@ -546,22 +649,37 @@ public class ActivityBaterReis extends AppCompatActivity {
                 ActivityPlacar.class
         );
 
-        // Time 1.
+        // Time 1: nomes e IDs correspondentes.
         intent.putStringArrayListExtra(
                 "time1",
-                new ArrayList<>(time1)
+                extrairNomes(time1)
         );
 
-        // Time 2.
+        intent.putStringArrayListExtra(
+                "time1Ids",
+                extrairIds(time1)
+        );
+
+        // Time 2: nomes e IDs correspondentes.
         intent.putStringArrayListExtra(
                 "time2",
-                new ArrayList<>(time2)
+                extrairNomes(time2)
         );
 
-        // Jogadores reservas.
+        intent.putStringArrayListExtra(
+                "time2Ids",
+                extrairIds(time2)
+        );
+
+        // Jogadores reservas: nomes e IDs correspondentes.
         intent.putStringArrayListExtra(
                 "reservas",
-                new ArrayList<>(reservas)
+                extrairNomes(reservas)
+        );
+
+        intent.putStringArrayListExtra(
+                "reservasIds",
+                extrairIds(reservas)
         );
 
         // Quantidade de integrantes por equipe.
@@ -576,30 +694,31 @@ public class ActivityBaterReis extends AppCompatActivity {
                 todosJogadores.size()
         );
 
-        // Encaminha as configurações de Nova Partida.
-        intent.putExtra(
-                "novaPartida",
-                novaPartida
-        );
+        // Encaminha se é uma Nova Partida.
+        intent.putExtra("novaPartida", novaPartida);
 
-        intent.putExtra(
-                "manterPlacar",
-                manterPlacar
-        );
+        // Encaminha a opção de manter o placar.
+        intent.putExtra("manterPlacar", manterPlacar);
 
-        // Encaminha a pontuação anterior.
+        // Se for manter o placar, envia os pontos anteriores.
+        // Caso contrário, começa em 0 x 0.
         intent.putExtra(
                 "pontosTime1",
-                pontosTime1
+                manterPlacar ? pontosTime1 : 0
         );
 
         intent.putExtra(
                 "pontosTime2",
-                pontosTime2
+                manterPlacar ? pontosTime2 : 0
         );
 
-        // Encaminha o ID da partida anterior.
-        if (partidaAnteriorId != null) {
+        // Esta tela nunca representa a continuação
+        // de uma partida pausada.
+        intent.putExtra("continuarPartida", false);
+
+        // Só encaminha a partida anterior quando for
+        // uma Nova Partida iniciada pelo menu Continuar.
+        if (novaPartida && partidaAnteriorId != null) {
 
             intent.putExtra(
                     "partidaAnteriorId",

@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.Window;
 import android.widget.Button;
+import android.widget.ImageButton;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
@@ -15,6 +16,7 @@ public class ActivityInicio extends AppCompatActivity {
 
     private Button btnBaterReis;
     private Button btnContinuar;
+    private ImageButton btnPerfil;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,6 +36,7 @@ public class ActivityInicio extends AppCompatActivity {
         // Inicializar botões
         btnBaterReis = findViewById(R.id.btnBaterReis);
         btnContinuar = findViewById(R.id.btnContinuar);
+        btnPerfil = findViewById(R.id.btnPerfil);
 
         configurarBotoes();
 
@@ -44,6 +47,7 @@ public class ActivityInicio extends AppCompatActivity {
 
         // Botão Bater Reis
         btnBaterReis.setOnClickListener(v -> {
+
             Intent intent = new Intent(
                     ActivityInicio.this,
                     ActivityCadastroJogadores.class
@@ -54,9 +58,21 @@ public class ActivityInicio extends AppCompatActivity {
 
         // Botão Continuar
         btnContinuar.setOnClickListener(v -> {
+
             Intent intent = new Intent(
                     ActivityInicio.this,
                     ActivityContinuar.class
+            );
+
+            startActivity(intent);
+        });
+
+        // Botão Perfil
+        btnPerfil.setOnClickListener(v -> {
+
+            Intent intent = new Intent(
+                    ActivityInicio.this,
+                    ActivityPerfil.class
             );
 
             startActivity(intent);

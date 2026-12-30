@@ -1,11 +1,10 @@
-
 package com.example.marca_tento;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.Toast;
-import android.app.AlertDialog;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
@@ -19,9 +18,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 public class ActivityContinuar extends AppCompatActivity {
 
@@ -35,10 +32,8 @@ public class ActivityContinuar extends AppCompatActivity {
 
     private static final String COLECAO_PARTIDAS = "partidas";
 
-    // Partida encontrada no Firestore.
     private DocumentSnapshot partidaEncontrada;
 
-    // Callback para receber a partida encontrada.
     private interface PartidaCallback {
         void onResultado(DocumentSnapshot partida);
     }
@@ -60,6 +55,17 @@ public class ActivityContinuar extends AppCompatActivity {
         autenticarFirebase();
 
         esconderBarras();
+
+        Button btnHistorico = findViewById(R.id.btnHistorico);
+
+        btnHistorico.setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    ActivityContinuar.this,
+                    ActivityHistoricoPartidas.class
+            );
+
+            startActivity(intent);
+        });
     }
 
     private void inicializarComponentes() {
@@ -129,7 +135,7 @@ public class ActivityContinuar extends AppCompatActivity {
                 });
     }
 
-    // BUSCAR A ÚLTIMA PARTIDA EM ANDAMENTO DO USUÁRIO.
+    // BUSCAR A ÚLTIMA PARTIDA EM ANDAMENTO
     private void buscarPartidaAtiva(PartidaCallback callback) {
 
         if (!firebaseAutenticado) {
@@ -219,7 +225,7 @@ public class ActivityContinuar extends AppCompatActivity {
         return 0;
     }
 
-    // BOTÃO CONTINUAR.
+    // BOTÃO CONTINUAR
     private void continuarPartida() {
 
         Toast.makeText(
@@ -245,17 +251,12 @@ public class ActivityContinuar extends AppCompatActivity {
         });
     }
 
-    // ABRIR UMA PARTIDA JÁ EXISTENTE.
+    // ABRIR PARTIDA EXISTENTE
     private void abrirPartidaExistente(DocumentSnapshot partida) {
 
-        ArrayList<String> time1 =
-                obterLista(partida, "time1");
-
-        ArrayList<String> time2 =
-                obterLista(partida, "time2");
-
-        ArrayList<String> reservas =
-                obterLista(partida, "reservas");
+        ArrayList<String> time1 = obterLista(partida, "time1");
+        ArrayList<String> time2 = obterLista(partida, "time2");
+        ArrayList<String> reservas = obterLista(partida, "reservas");
 
         if (time1.isEmpty() || time2.isEmpty()) {
 
@@ -271,9 +272,26 @@ public class ActivityContinuar extends AppCompatActivity {
         int pontosTime1 = obterPontuacao(partida, "pontosTime1");
         int pontosTime2 = obterPontuacao(partida, "pontosTime2");
 
-        int tamanhoEquipe = partida.getLong("tamanhoEquipe") != null
-                ? partida.getLong("tamanhoEquipe").intValue()
-                : 2;
+        int tamanhoEquipe = obterPontuacao(partida, "tamanhoEquipe");
+
+        if (tamanhoEquipe <= 0) {
+            tamanhoEquipe = 2;
+        }
+
+        // Recupera o estado do truco.
+        int valorDaMao = obterPontuacao(partida, "valorDaMao");
+        int valorSolicitado = obterPontuacao(partida, "valorSolicitado");
+        int timeQuePediu = obterPontuacao(partida, "timeQuePediu");
+        int pontosPendentes = obterPontuacao(partida, "pontosPendentes");
+        int timeNos = obterPontuacao(partida, "timeNos");
+
+        if (valorDaMao <= 0) {
+            valorDaMao = 1;
+        }
+
+        if (timeNos != 1 && timeNos != 2) {
+            timeNos = 1;
+        }
 
         Intent intent = new Intent(
                 ActivityContinuar.this,
@@ -289,6 +307,13 @@ public class ActivityContinuar extends AppCompatActivity {
         intent.putExtra("pontosTime1", pontosTime1);
         intent.putExtra("pontosTime2", pontosTime2);
 
+        // Estado do truco.
+        intent.putExtra("valorDaMao", valorDaMao);
+        intent.putExtra("valorSolicitado", valorSolicitado);
+        intent.putExtra("timeQuePediu", timeQuePediu);
+        intent.putExtra("pontosPendentes", pontosPendentes);
+        intent.putExtra("timeNos", timeNos);
+
         intent.putExtra("partidaId", partida.getId());
 
         intent.putExtra("continuarPartida", true);
@@ -298,7 +323,7 @@ public class ActivityContinuar extends AppCompatActivity {
         startActivity(intent);
     }
 
-    // PRIMEIRA ESCOLHA: TIMES.
+    // PRIMEIRA ESCOLHA: TIMES
     private void mostrarEscolhaDosTimes() {
 
         String[] opcoes = {
@@ -316,7 +341,6 @@ public class ActivityContinuar extends AppCompatActivity {
 
                         if (which == 0) {
 
-                            // Manter os mesmos jogadores.
                             if (partida == null) {
 
                                 Toast.makeText(
@@ -332,7 +356,6 @@ public class ActivityContinuar extends AppCompatActivity {
 
                         } else {
 
-                            // Formar novos times.
                             mostrarEscolhaDoPlacar(true);
                         }
                     });
@@ -342,7 +365,7 @@ public class ActivityContinuar extends AppCompatActivity {
                 .show();
     }
 
-    // SEGUNDA ESCOLHA: PLACAR.
+    // SEGUNDA ESCOLHA: PLACAR
     private void mostrarEscolhaDoPlacar(boolean formarNovoTime) {
 
         String[] opcoes = {
@@ -395,7 +418,7 @@ public class ActivityContinuar extends AppCompatActivity {
                 .show();
     }
 
-    // ABRIR PLACAR COM OS MESMOS JOGADORES.
+    // ABRIR PLACAR COM OS MESMOS JOGADORES
     private void abrirPartidaComMesmoTime(
             boolean manterPlacar,
             int pontosTime1,
@@ -415,9 +438,11 @@ public class ActivityContinuar extends AppCompatActivity {
                 obterLista(partidaEncontrada, "reservas");
 
         int tamanhoEquipe =
-                partidaEncontrada.getLong("tamanhoEquipe") != null
-                        ? partidaEncontrada.getLong("tamanhoEquipe").intValue()
-                        : 2;
+                obterPontuacao(partidaEncontrada, "tamanhoEquipe");
+
+        if (tamanhoEquipe <= 0) {
+            tamanhoEquipe = 2;
+        }
 
         Intent intent = new Intent(
                 ActivityContinuar.this,
@@ -445,7 +470,7 @@ public class ActivityContinuar extends AppCompatActivity {
         startActivity(intent);
     }
 
-    // ABRIR CADASTRO PARA FORMAR NOVOS TIMES.
+    // ABRIR CADASTRO PARA FORMAR NOVOS TIMES
     private void abrirCadastroNovoTime(
             boolean manterPlacar,
             int pontosTime1,
@@ -474,16 +499,18 @@ public class ActivityContinuar extends AppCompatActivity {
         startActivity(intent);
     }
 
-    // LER LISTAS DE JOGADORES DO FIRESTORE.
+    // LER LISTAS DE JOGADORES DO FIRESTORE
     private ArrayList<String> obterLista(
             DocumentSnapshot documento,
             String campo) {
 
         ArrayList<String> resultado = new ArrayList<>();
 
-        List<?> lista = documento.get(campo, List.class);
+        Object obj = documento.get(campo);
 
-        if (lista != null) {
+        if (obj instanceof List<?>) {
+
+            List<?> lista = (List<?>) obj;
 
             for (Object item : lista) {
 
@@ -496,7 +523,7 @@ public class ActivityContinuar extends AppCompatActivity {
         return resultado;
     }
 
-    // LER PONTUAÇÃO DO FIRESTORE.
+    // LER VALORES NUMÉRICOS DO FIRESTORE
     private int obterPontuacao(
             DocumentSnapshot documento,
             String campo) {
@@ -506,7 +533,7 @@ public class ActivityContinuar extends AppCompatActivity {
         return valor != null ? valor.intValue() : 0;
     }
 
-    // ESCONDER BARRAS DO SISTEMA.
+    // ESCONDER BARRAS DO SISTEMA
     private void esconderBarras() {
 
         WindowInsetsControllerCompat controller =
